@@ -1,5 +1,32 @@
 'use strict';
+python3 << 'PY'
+import pathlib
+p = pathlib.Path('app.js')
+s = p.read_text()
 
+recovery = """
+// Самовосстановление: если что-то пошло не так, сбрасываем SW и перезагружаем
+window.addEventListener('error', (e) => {
+  try {
+    if (navigator.serviceWorker) {
+      navigator.serviceWorker.getRegistrations().then(regs => {
+        regs.forEach(r => r.unregister());
+      });
+    }
+    caches.keys().then(keys => keys.forEach(k => caches.delete(k)));
+    console.error('Критическая ошибка, сброс кеша:', e.message);
+    setTimeout(() => location.reload(true), 1500);
+  } catch (err) {}
+}, { once: true });
+"""
+
+if '// Самовосстановление' not in s:
+    s = s.replace("'use strict';", "'use strict';\n" + recovery)
+    p.write_text(s)
+    print('OK: блок восстановления добавлен')
+else:
+    print('Уже есть')
+PY
 /* ================= УТИЛИТЫ ================= */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));

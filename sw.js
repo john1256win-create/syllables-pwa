@@ -1,6 +1,6 @@
 cd ~/dev/syllables-pwa
 cat > sw.js << 'SW'
-const CACHE = 'syllables-v2';
+const CACHE = 'syllables-v3';
 const ASSETS = [
   './', './index.html', './styles.css', './app.js', './db.js', './data.js',
   './manifest.webmanifest', './icon.svg'
