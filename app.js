@@ -1,32 +1,5 @@
 'use strict';
-python3 << 'PY'
-import pathlib
-p = pathlib.Path('app.js')
-s = p.read_text()
 
-recovery = """
-// Самовосстановление: если что-то пошло не так, сбрасываем SW и перезагружаем
-window.addEventListener('error', (e) => {
-  try {
-    if (navigator.serviceWorker) {
-      navigator.serviceWorker.getRegistrations().then(regs => {
-        regs.forEach(r => r.unregister());
-      });
-    }
-    caches.keys().then(keys => keys.forEach(k => caches.delete(k)));
-    console.error('Критическая ошибка, сброс кеша:', e.message);
-    setTimeout(() => location.reload(true), 1500);
-  } catch (err) {}
-}, { once: true });
-"""
-
-if '// Самовосстановление' not in s:
-    s = s.replace("'use strict';", "'use strict';\n" + recovery)
-    p.write_text(s)
-    print('OK: блок восстановления добавлен')
-else:
-    print('Уже есть')
-PY
 /* ================= УТИЛИТЫ ================= */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -67,35 +40,7 @@ const defaultSettings = {
   loop: false, dupLower: false, theme: 'light', selectedSetId: 'syllables'
 };
 let settings = { ...defaultSettings };
-# Найдём и заменим блок миграции
-python3 << 'PY'
-import re, pathlib
-p = pathlib.Path('app.js')
-src = p.read_text()
-
-old = "try { Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch (e) {}"
-new = """try {
-  const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
-  Object.assign(settings, saved);
-  // Миграция: гарантируем, что числа — это числа
-  settings.rate = Number(settings.rate);
-  if (!isFinite(settings.rate) || settings.rate <= 0) settings.rate = 1;
-  settings.rate = Math.min(10, Math.max(0.1, Math.round(settings.rate * 10) / 10));
-  settings.limit = Number(settings.limit);
-  if (!isFinite(settings.limit) || settings.limit < 0) settings.limit = 0;
-  settings.limit = Math.min(100000, Math.floor(settings.limit));
-  if (typeof settings.loop !== 'boolean') settings.loop = false;
-  if (typeof settings.dupLower !== 'boolean') settings.dupLower = false;
-} catch (e) {
-  localStorage.removeItem(SETTINGS_KEY);
-}"""
-
-if old in src:
-    p.write_text(src.replace(old, new))
-    print('OK: миграция обновлена')
-else:
-    print('Не найден блок для замены — откройте app.js вручную')
-PY
+try { Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch (e) {}
 function saveSettings() { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }
 
 /* ================= НАБОРЫ ================= */
