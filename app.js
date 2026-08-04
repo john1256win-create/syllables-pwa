@@ -36,11 +36,21 @@ function toast(msg) {
 /* ================= НАСТРОЙКИ (Ф-8) ================= */
 const SETTINGS_KEY = 'syllables-settings-v1';
 const defaultSettings = {
-  rate: 1, limit: 0, order: 'seq', mode: 'auto',
+  seconds: 1, limit: 0, order: 'seq', mode: 'auto',
   loop: false, dupLower: false, theme: 'light', selectedSetId: 'syllables'
 };
 let settings = { ...defaultSettings };
-try { Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch (e) {}
+try {
+  const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+  Object.assign(settings, saved);
+  if (!('seconds' in saved) && 'rate' in saved) {
+    const r = Number(saved.rate);
+    if (isFinite(r) && r > 0) settings.seconds = Math.min(9.9, Math.max(0.1, Math.round((1 / r) * 10) / 10));
+  }
+  settings.seconds = Number(settings.seconds);
+  if (!isFinite(settings.seconds) || settings.seconds <= 0) settings.seconds = 1;
+  settings.seconds = Math.min(9.9, Math.max(0.1, Math.round(settings.seconds * 10) / 10));
+} catch (e) {}
 function saveSettings() { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }
 
 /* ================= НАБОРЫ ================= */
@@ -67,7 +77,7 @@ function renderHome() {
   $('#selectedSetTitle').textContent = set.title;
   $('#selectedSetCount').textContent =
     `${set.cards.length} ${plural(set.cards.length, 'карточка', 'карточки', 'карточек')} ›`;
-  $('#rate').value = settings.rate;
+  $('#rate').value = settings.seconds;
   $('#limit').value = settings.limit;
   $('#loop').checked = settings.loop;
   $('#dupLower').checked = settings.dupLower;
@@ -78,10 +88,9 @@ function renderHome() {
   updateRateHint();
 }
 function updateRateHint() {
-  const r = Number(settings.rate) || 1;
-  $('#rateHint').textContent = r >= 1
-    ? `≈ ${fmtNum(r)} ${plural(Math.max(1, Math.round(r)), 'карточка', 'карточки', 'карточек')} в секунду`
-    : `≈ 1 карточка в ${fmtNum(1 / r)} сек`;
+  const sec = Number(settings.seconds) || 1;
+  const perMin = Math.round(60 / sec);
+  $('#rateHint').textContent = '≈ ' + perMin + ' ' + plural(perMin, 'карточка', 'карточки', 'карточек') + ' в минуту';
 }
 function setSeg(id, value) {
   $$('#' + id + ' button').forEach(b => b.classList.toggle('on', b.dataset.value === value));
@@ -313,7 +322,7 @@ function beginCountdown() {
   }, 1000);
 }
 
-function intervalMs() { return 1000 / (Number(settings.rate) || 1); }
+function intervalMs() { return (Number(settings.seconds) || 1) * 1000; }
 
 function beginSession() {
   const set = selectedSet();
@@ -545,13 +554,13 @@ function wireEvents() {
 
   $('#rate').addEventListener('input', () => {
     const v = parseFloat($('#rate').value);
-    if (isFinite(v) && v > 0) { settings.rate = Math.min(10, v); saveSettings(); updateRateHint(); }
+    if (isFinite(v) && v > 0) { settings.seconds = Math.min(9.9, v); saveSettings(); updateRateHint(); }
   });
   $('#rate').addEventListener('change', () => {
     let v = parseFloat($('#rate').value);
     if (!isFinite(v) || v <= 0) v = 1;
-    v = Math.min(10, Math.max(0.1, Math.round(v * 10) / 10));
-    settings.rate = v; $('#rate').value = v; saveSettings(); updateRateHint();
+    v = Math.min(9.9, Math.max(0.1, Math.round(v * 10) / 10));
+    settings.seconds = v; $('#rate').value = v; saveSettings(); updateRateHint();
   });
   $('#limit').addEventListener('change', () => {
     let v = parseInt($('#limit').value, 10);
