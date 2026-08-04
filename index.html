@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Тренажёр слогов</title>
+  <meta name="description" content="Тренажёр чтения слогов по карточкам на весь экран">
+
+  <!-- PWA / iOS -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Слоги">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-180.png">
+
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main>
+
+  <!-- ЭКРАН: ГЛАВНАЯ -->
+  <section id="screen-home" class="screen active">
+    <header class="header">
+      <h1>Тренажёр слогов</h1>
+      <button id="themeToggle" class="icon-btn" title="Сменить тему">🌙</button>
+    </header>
+
+    <button id="setPickerBtn" class="set-picker">
+      <span class="muted small">НАБОР</span>
+      <span id="selectedSetTitle" class="set-picker-title">—</span>
+      <span id="selectedSetCount" class="muted small">—</span>
+    </button>
+
+    <div class="card">
+      <label class="field">Карточек в секунду
+        <input id="rate" type="number" inputmode="decimal" min="0.1" max="10" step="0.1" value="1">
+        <span id="rateHint" class="hint"></span>
+      </label>
+
+      <label class="field">Сколько показать
+        <input id="limit" type="number" inputmode="numeric" min="0" step="1" value="0">
+        <span class="hint">0 — все карточки набора</span>
+      </label>
+
+      <div class="seg" id="segOrder">
+        <button data-value="seq">По порядку</button>
+        <button data-value="shuffle">Вперемешку</button>
+      </div>
+
+      <div class="seg" id="segMode">
+        <button data-value="auto">Авто</button>
+        <button data-value="manual">Вручную</button>
+      </div>
+
+      <label class="check"><input id="loop" type="checkbox"> Повторять по кругу</label>
+      <label class="check"><input id="dupLower" type="checkbox"> Дублировать строчными (БА → БА ба)</label>
+    </div>
+
+    <button id="startBtn" class="big">▶&nbsp;&nbsp;Старт</button>
+
+    <div class="row2">
+      <button id="rulesBtn" class="ghost">📖 Правила</button>
+      <button id="setsBtn" class="ghost">🗂 Наборы</button>
+    </div>
+
+    <details class="card help">
+      <summary>Как установить на iPhone (без App Store)</summary>
+      <ol>
+        <li>Откройте эту ссылку в <b>Safari</b>.</li>
+        <li>Нажмите кнопку <b>«Поделиться»</b> (квадрат со стрелкой).</li>
+        <li>Выберите <b>«На экран “Домой”»</b>.</li>
+        <li>Запускайте приложение с иконки — оно откроется на весь экран.</li>
+      </ol>
+    </details>
+  </section>
+
+  <!-- ЭКРАН: НАБОРЫ -->
+  <section id="screen-sets" class="screen">
+    <header class="header">
+      <button id="setsBack" class="icon-btn">←</button>
+      <h1>Наборы</h1>
+    </header>
+
+    <div class="row2">
+      <button id="newSetBtn" class="ghost">＋ Новый набор</button>
+      <button id="fileBtn" class="ghost">📄 Загрузить из файла</button>
+    </div>
+    <input id="fileInput" type="file" accept=".txt,.csv,.json,text/plain,text/csv,application/json" hidden>
+    <p class="hint">TXT/CSV — одна карточка в строке. JSON — массив строк, объект {title, cards} или {sets: [...]}.</p>
+
+    <h2>Встроенные</h2>
+    <div id="builtinList"></div>
+
+    <h2>Мои наборы и файлы</h2>
+    <div id="userList"></div>
+    <p id="userEmpty" class="hint">Пока нет своих наборов. Создайте новый или загрузите файл.</p>
+  </section>
+
+  <!-- ЭКРАН: РЕДАКТОР -->
+  <section id="screen-editor" class="screen">
+    <header class="header">
+      <button id="editorBack" class="icon-btn">←</button>
+      <h1 id="editorHeading">Новый набор</h1>
+    </header>
+
+    <label class="field">Название набора
+      <input id="editorTitle" type="text" placeholder="Например: Слоги с А">
+    </label>
+
+    <label class="field">Карточки (по одной в строке)
+      <textarea id="editorCards" placeholder="БА
+ВА
+ГА"></textarea>
+    </label>
+
+    <div class="row2">
+      <button id="editorSave">Сохранить</button>
+      <button id="editorExport" class="ghost">Экспорт JSON</button>
+    </div>
+    <button id="editorDelete" class="danger">Удалить набор</button>
+  </section>
+
+  <!-- ЭКРАН: ПРАВИЛА -->
+  <section id="screen-rules" class="screen">
+    <header class="header">
+      <button id="rulesBack" class="icon-btn">←</button>
+      <h1>Правила чтения</h1>
+    </header>
+    <div class="card" id="rulesList"></div>
+  </section>
+
+</main>
+
+<!-- ПЛЕЕР (полный экран) -->
+<div id="player" class="hidden" aria-label="Плеер карточек">
+  <div id="topbar" class="hidden">
+    <div class="bar-info">
+      <div id="barTitle"></div>
+      <div id="barCounter"></div>
+    </div>
+    <button id="barPause" class="bar-btn">⏸</button>
+    <button id="barExit" class="bar-btn">✕</button>
+  </div>
+
+  <div id="cardArea"><div id="cardText"></div></div>
+
+  <div id="countdown" class="hidden">
+    <div id="countNum">3</div>
+    <button id="countCancel" class="ghost">Отмена</button>
+  </div>
+
+  <div id="finish" class="hidden">
+    <div class="finish-mark">✔</div>
+    <div id="finishText"></div>
+    <div class="row2 center">
+      <button id="againBtn">Ещё раз</button>
+      <button id="homeBtn" class="ghost">Домой</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="data.js"></script>
+<script src="db.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
