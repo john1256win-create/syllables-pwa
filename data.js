@@ -34,7 +34,7 @@ const BUILTIN_SETS = [
     ]
   },
   {
-    id: 'syllables',
+    id: 'tree',
     title: '3 буквы',
     cards: [
       'КВА', 
